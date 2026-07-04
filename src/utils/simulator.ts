@@ -69,7 +69,6 @@ export function updateCellLogic(cell: Cell, currentPorts: boolean[]) {
       if (isRisingEdge) {
         cell.dffState = dVal;
       }
-      cell.prevClk = clkVal;
       
       localPorts[1] = !!cell.dffState;
       break;
@@ -258,11 +257,19 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
       }
 
       const powered = portValues[y][x].some((v) => v);
+      
+      let nextPrevClk = cell.prevClk;
+      if (cell.part === "dff") {
+        const rotationOffset = (cell.rotation || 0) / 90;
+        const clkGd = (2 + rotationOffset) % 4;
+        nextPrevClk = portValues[y][x][clkGd];
+      }
+
       return {
         ...cell,
         powered,
         dffState: cell.dffState,
-        prevClk: cell.prevClk,
+        prevClk: nextPrevClk,
       };
     })
   );
