@@ -103,6 +103,9 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
   if (height === 0) return grid;
   const width = grid[0].length;
 
+  // Clone grid to prevent mutating React state directly
+  const localGrid = grid.map((row) => row.map((cell) => ({ ...cell })));
+
   let portValues: boolean[][][] = Array.from({ length: height }, () =>
     Array.from({ length: width }, () => [false, false, false, false])
   );
@@ -138,7 +141,7 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
 
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        const cell = grid[y][x];
+        const cell = localGrid[y][x];
         if (cell.part === "wire") {
           const baseId = (y * width + x) * 4;
           union(baseId + 0, baseId + 1);
@@ -155,7 +158,7 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
 
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        const cell = grid[y][x];
+        const cell = localGrid[y][x];
         if (cell.part === "empty") continue;
 
         for (let d = 0; d < 4; d++) {
@@ -163,7 +166,7 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
           const nx = x + dx[d];
 
           if (ny >= 0 && ny < height && nx >= 0 && nx < width) {
-            const neighbor = grid[ny][nx];
+            const neighbor = localGrid[ny][nx];
             if (neighbor.part === "empty") continue;
 
             const oppD = oppositeDir[d];
@@ -185,7 +188,7 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
 
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        const cell = grid[y][x];
+        const cell = localGrid[y][x];
         if (cell.part === "empty") continue;
 
         for (let d = 0; d < 4; d++) {
@@ -212,7 +215,7 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
     // Write back net values to ports
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        const cell = grid[y][x];
+        const cell = localGrid[y][x];
         if (cell.part === "empty") continue;
 
         for (let d = 0; d < 4; d++) {
@@ -227,7 +230,7 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
     // B. Update outputs based on cell logic
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        const cell = grid[y][x];
+        const cell = localGrid[y][x];
         if (cell.part === "empty") continue;
 
         updateCellLogic(cell, portValues[y][x]);
@@ -250,7 +253,7 @@ export function simulateCircuit(grid: Cell[][]): Cell[][] {
   }
 
   // Apply to next grid states
-  const nextGrid = grid.map((row, y) =>
+  const nextGrid = localGrid.map((row, y) =>
     row.map((cell, x) => {
       if (cell.part === "empty") {
         return { ...cell, powered: false };
